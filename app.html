@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1a1612">
+<title>觀相 · 관상</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+body {
+  font-family: "Noto Serif KR", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", serif;
+  background: #1a1612;
+  color: #fafaf9;
+  font-size: 16px;
+  line-height: 1.5;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+}
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  height: 100vh;
+  height: 100dvh;
+  position: relative;
+  overflow: hidden;
+  background: #1a1612;
+}
+
+/* Screen base */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.screen.active { display: flex; opacity: 1; }
+
+/* ===== INTRO (서사) ===== */
+#intro {
+  background: radial-gradient(ellipse at center, #221c14 0%, #000 100%);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 32px;
+  cursor: pointer;
+}
+.intro-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 32px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 1s ease, transform 1s ease;
+}
+.intro-slide.show { opacity: 1; transform: translateY(0); }
+.intro-slide .hanja {
+  font-size: 96px;
+  font-weight: 700;
+  color: #b45309;
+  line-height: 1;
+  margin-bottom: 16px;
+  letter-spacing: -4px;
+}
+.intro-slide .text-main {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #fafaf9;
+  margin: 8px 0;
+}
+.intro-slide .text-sub {
+  font-size: 14px;
+  color: #a8a29e;
+  margin-top: 12px;
+  letter-spacing: 0.5px;
+}
+.intro-slide .text-emphasis {
+  font-size: 36px;
+  font-weight: 700;
+  color: #c7a85e;
+  margin-top: 20px;
+  animation: shake 0.5s ease-in-out;
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+.intro-progress {
+  position: absolute;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+}
+.intro-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #44403c;
+  transition: background 0.3s;
+}
+.intro-dot.active { background: #c7a85e; width: 20px; border-radius: 3px; }
+.intro-tap {
+  position: absolute;
+  bottom: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #78716c;
+  font-size: 12px;
+  letter-spacing: 1px;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse { 50% { opacity: 0.4; } }
+.btn-start {
+  background: #c7a85e;
+  color: #221c14;
+  border: none;
+  padding: 16px 40px;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 50px;
+  margin-top: 32px;
+  cursor: pointer;
+  font-family: inherit;
+  letter-spacing: 1px;
+  box-shadow: 0 4px 30px rgba(253,230,138,0.3);
+  display: none;
+}
+.btn-start.show { display: block; }
+.asset-ph {
+  margin-top: 28px;
+  padding: 14px 20px;
+  background: rgba(199,168,94,0.08);
+  border: 1px dashed rgba(199,168,94,0.4);
+  border-radius: 4px;
+  font-size: 11px;
+  color: #c7a85e;
+  font-style: italic;
+  letter-spacing: 1px;
+  font-family: ui-monospace, monospace;
+}
+.intro-img {
+  display: block;
+  max-width: 240px;
+  max-height: 280px;
+  width: auto;
+  height: auto;
+  margin: 24px auto 0;
+  border-radius: 4px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  object-fit: cover;
+}
+
+/* ===== INPUT ===== */
+#input { background: #1a1612; padding: 32px 24px; overflow-y: auto; }
+.screen-header { margin-bottom: 24px; text-align: center; }
+.screen-header .step { font-size: 11px; color: #78716c; letter-spacing: 2px; }
+.screen-header .title { font-size: 22px; font-weight: 700; margin-top: 6px; }
+.screen-header .hanja-small { color: #b45309; font-size: 14px; margin-right: 4px; }
+.form-group { margin-bottom: 20px; }
+.form-group label {
+  display: block;
+  font-size: 12px;
+  color: #a8a29e;
+  margin-bottom: 6px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.form-group input, .form-group select {
+  width: 100%;
+  padding: 14px 16px;
+  background: #221c14;
+  border: 1px solid #44403c;
+  border-radius: 10px;
+  color: #fafaf9;
+  font-size: 16px;
+  font-family: inherit;
+}
+.form-group input:focus, .form-group select:focus { outline: none; border-color: #c7a85e; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.btn-primary {
+  width: 100%;
+  padding: 16px;
+  background: #c7a85e;
+  color: #221c14;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  margin-top: 12px;
+}
+.btn-primary:disabled { background: #44403c; color: #78716c; }
+.btn-ghost {
+  width: 100%;
+  padding: 14px;
+  background: transparent;
+  color: #a8a29e;
+  border: 1px solid #292524;
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+  font-family: inherit;
+  margin-top: 8px;
+}
+
+/* ===== CAMERA ===== */
+#camera { background: #000; }
+.cam-stage { position: relative; flex: 1; overflow: hidden; }
+#video, #cam-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+#video { transform: scaleX(-1); }
+#cam-overlay { transform: scaleX(-1); pointer-events: none; }
+.cam-guide {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 260px; height: 320px;
+  border: 1.5px solid #c7a85e;
+  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  pointer-events: none;
+  opacity: 0.5;
+  box-shadow: inset 0 0 40px rgba(199,168,94,0.2);
+}
+.cam-status {
+  position: absolute;
+  top: 16px; left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.7);
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 12px;
+  z-index: 10;
+}
+.cam-status .dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #b91c1c;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.cam-status .dot.ok { background: #15803d; animation: pulse 1.5s infinite; }
+.cam-bottom {
+  background: #000;
+  padding: 20px 24px 32px;
+  text-align: center;
+}
+.btn-capture {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: #c7a85e;
+  border: 4px solid #fafaf9;
+  cursor: pointer;
+  margin: 0 auto;
+  display: block;
+}
+.btn-capture:disabled { background: #44403c; }
+.cam-hint {
+  font-size: 12px;
+  color: #a8a29e;
+  margin-top: 12px;
+}
+
+/* ===== LOADING (analysis) ===== */
+#loading {
+  background: radial-gradient(ellipse at center, #221c14 0%, #000 100%);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 32px;
+}
+.loading-hanja {
+  font-size: 80px;
+  color: #b45309;
+  font-weight: 700;
+  animation: spin 4s linear infinite;
+}
+@keyframes spin { 100% { transform: rotate(360deg); } }
+.loading-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 20px 0 8px;
+}
+.loading-progress {
+  width: 100%;
+  max-width: 280px;
+  height: 4px;
+  background: #292524;
+  border-radius: 2px;
+  overflow: hidden;
+  margin: 16px 0;
+}
+.loading-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #b45309, #c7a85e);
+  width: 0%;
+  transition: width 0.5s ease;
+}
+.loading-step {
+  font-size: 12px;
+  color: #a8a29e;
+  margin: 4px 0;
+}
+.loading-step.done { color: #15803d; }
+.loading-step.done::before { content: "✓ "; }
+.loading-step.active { color: #c7a85e; }
+.loading-step.active::before { content: "⋯ "; }
+.loading-trivia {
+  margin-top: 32px;
+  padding: 14px 16px;
+  background: #221c14;
+  border-left: 3px solid #b45309;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #d6d3d1;
+  text-align: left;
+  max-width: 320px;
+}
+.loading-trivia b { color: #c7a85e; }
+.trivia-img {
+  display: block;
+  max-width: 180px;
+  max-height: 200px;
+  margin: 0 auto 8px;
+  border-radius: 4px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  object-fit: cover;
+  background: #faf6ec;
+}
+
+/* ===== TWIN ===== */
+#twin {
+  background: linear-gradient(180deg, #221c14 0%, #1a1612 100%);
+  padding: 24px 16px;
+  overflow-y: auto;
+}
+.twin-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1/1;
+  background: #292524;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+}
+.twin-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.twin-frame svg.overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+}
+.twin-label {
+  fill: #c7a85e;
+  font-family: "Noto Serif KR", serif;
+  font-weight: 700;
+  font-size: 22px;
+  stroke: #000;
+  stroke-width: 0.5;
+  paint-order: stroke fill;
+}
+.twin-tag {
+  fill: rgba(180,83,9,0.85);
+  stroke: #c7a85e;
+  stroke-width: 0.5;
+}
+.twin-line {
+  stroke: #c7a85e;
+  stroke-width: 1;
+  fill: none;
+  stroke-dasharray: 3 2;
+}
+.twin-title {
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  margin: 12px 0 4px;
+  color: #c7a85e;
+}
+.twin-sub {
+  text-align: center;
+  font-size: 13px;
+  color: #a8a29e;
+  margin-bottom: 16px;
+}
+.twin-measurements {
+  background: #221c14;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 8px 0;
+}
+.twin-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 13px; border-bottom: 1px solid #292524; }
+.twin-row:last-child { border-bottom: 0; }
+.twin-row .lbl { color: #a8a29e; }
+.twin-row .lbl .hanja-small { color: #b45309; font-weight: 700; margin-right: 4px; }
+.twin-row .val { font-family: ui-monospace, monospace; font-weight: 700; color: #c7a85e; }
+
+/* ===== RESULT ===== */
+#result {
+  background: #1a1612;
+  padding: 20px 16px 40px;
+  overflow-y: auto;
+}
+.result-card {
+  background: #221c14;
+  border: 1px solid #292524;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin: 12px 0;
+}
+.result-card h3 {
+  font-size: 14px;
+  margin: 0 0 8px;
+  color: #c7a85e;
+  font-weight: 700;
+}
+.result-card h3 .hanja-small { color: #b45309; font-size: 12px; margin-right: 4px; }
+.result-card p { margin: 6px 0; font-size: 14px; color: #d6d3d1; line-height: 1.6; }
+.result-card .ogwan-item { padding: 8px 0; border-bottom: 1px solid #292524; font-size: 13px; }
+.result-card .ogwan-item:last-child { border-bottom: 0; }
+.result-card .ogwan-item b { color: #c7a85e; }
+.job-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #292524; }
+.job-row:last-child { border-bottom: 0; }
+.job-row .job-name { font-weight: 700; font-size: 14px; }
+.job-row .job-score { background: #b45309; color: #fff; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; font-family: ui-monospace, monospace; }
+.job-row .job-reason { font-size: 11px; color: #a8a29e; margin-top: 2px; }
+
+/* ===== 페이월 카드 ===== */
+.paywall-card {
+  background: linear-gradient(180deg, #2a2118 0%, #1a1612 100%);
+  border: 2px solid #c7a85e;
+  border-radius: 12px;
+  padding: 24px 22px;
+  margin: 16px 0;
+  text-align: center;
+  position: relative;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+}
+.paywall-seal {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 36px; height: 36px;
+  background: #8b2c00;
+  color: #fde68a;
+  font-family: "Noto Serif KR", serif;
+  font-size: 18px;
+  font-weight: 700;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+}
+.paywall-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #c7a85e;
+  margin: 8px 0 4px;
+  font-family: "Noto Serif KR", serif;
+}
+.paywall-sub {
+  font-size: 12px;
+  color: #a8a29e;
+  margin-bottom: 16px;
+  font-style: italic;
+}
+.paywall-list {
+  text-align: left;
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 16px;
+  font-size: 13px;
+  color: #d6d3d1;
+  line-height: 2;
+}
+.paywall-list li { padding: 2px 0; border-bottom: 1px dashed rgba(199,168,94,0.2); }
+.paywall-list li:last-child { border-bottom: 0; }
+.paywall-list b { color: #c7a85e; margin-right: 6px; }
+.paywall-btn {
+  width: 100%;
+  padding: 16px;
+  background: #c7a85e;
+  color: #221c14;
+  border: none;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: "Noto Serif KR", serif;
+  letter-spacing: 0.5px;
+  margin: 8px 0 12px;
+}
+.paywall-btn:hover { background: #d4b56e; }
+.paywall-tiers {
+  font-size: 11px;
+  color: #78716c;
+  letter-spacing: 0.5px;
+}
+.paywall-tiers .featured { color: #c7a85e; font-weight: 700; }
+
+/* 잠긴 카드 미리보기 */
+.blurred-card {
+  position: relative;
+  overflow: hidden;
+}
+.blurred-card .blur-content {
+  filter: blur(6px);
+  user-select: none;
+  pointer-events: none;
+  color: #78716c;
+  font-size: 13px;
+  white-space: pre-line;
+}
+.blurred-card .blur-lock {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(34,28,20,0.95);
+  color: #c7a85e;
+  padding: 8px 14px;
+  border: 1px solid #c7a85e;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: "Noto Serif KR", serif;
+  white-space: nowrap;
+}
+
+.err-banner {
+  background: #450a0a;
+  border: 1px solid #b91c1c;
+  color: #fecaca;
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.err-banner b { color: #c7a85e; }
+
+.debug {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: rgba(0,0,0,0.92);
+  color: #c7a85e;
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  padding: 6px 10px;
+  max-height: 100px;
+  overflow-y: auto;
+  z-index: 100;
+  display: none;
+}
+.debug.show { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== SCREEN 1: INTRO (서사) ===== -->
+  <div class="screen active" id="intro">
+    <div class="intro-slide" id="slide1">
+      <div class="hanja">古</div>
+      <div class="text-main">사람의 얼굴은,<br>가장 오래된 책이다.</div>
+      <img class="intro-img" src="assets/1.webp" alt="觀相">
+    </div>
+    <div class="intro-slide" id="slide2">
+      <div class="hanja">史</div>
+      <div class="text-main">수천 년 전 동방의 현자들은<br>얼굴에서 운명을 읽었다.</div>
+      <img class="intro-img" src="assets/b.jpg" alt="십이궁 도해" style="background:#faf6ec;padding:8px;border-radius:4px">
+    </div>
+    <div class="intro-slide" id="slide3">
+      <div class="hanja">朝</div>
+      <div class="text-main">조선의 관상가들은<br>왕의 면면을 읽어<br>천하를 가늠했다.</div>
+      <img class="intro-img" src="assets/2.webp" alt="조선 권력">
+    </div>
+    <div class="intro-slide" id="slide4">
+      <div class="hanja">術</div>
+      <div class="text-main">五官을 살피고 三停을 가늠하며<br>十二宮의 흐름을 짚는다.</div>
+      <img class="intro-img" src="assets/a.jpg" alt="얼굴 부위 도해" style="background:#faf6ec;padding:8px;border-radius:4px">
+    </div>
+    <div class="intro-slide" id="slide5">
+      <div class="hanja">問</div>
+      <div class="text-main">그대의 얼굴엔<br>어떤 이야기가 새겨졌는가.</div>
+      <img class="intro-img" src="assets/5.webp" alt="깊은 시선">
+    </div>
+    <div class="intro-slide" id="slide6">
+      <div class="hanja">慎</div>
+      <div class="text-main">한 번 비춘 얼굴은<br>되돌릴 수 없다.<br>마음을 가다듬어라.</div>
+      <img class="intro-img" src="assets/6.webp" alt="청년의 얼굴">
+    </div>
+    <div class="intro-slide" id="slide7">
+      <div class="hanja">始</div>
+      <div class="text-main">이제 그대의 면(面)을<br>비추어 보자.</div>
+      <button class="btn-start" id="btn-go">관상보기 →</button>
+    </div>
+    <div class="intro-progress">
+      <div class="intro-dot active"></div>
+      <div class="intro-dot"></div>
+      <div class="intro-dot"></div>
+      <div class="intro-dot"></div>
+      <div class="intro-dot"></div>
+      <div class="intro-dot"></div>
+      <div class="intro-dot"></div>
+    </div>
+    <div class="intro-tap" id="tap-hint">탭하여 넘기다</div>
+  </div>
+
+  <!-- ===== SCREEN 2: INPUT ===== -->
+  <div class="screen" id="input">
+    <div class="screen-header">
+      <div class="step">STEP 1 / 3</div>
+      <div class="title"><span class="hanja-small">命</span>그대의 사주를 알려달라</div>
+    </div>
+    <div class="form-group">
+      <label>이름</label>
+      <input type="text" id="in-name" placeholder="이름을 적어주시오" maxlength="20">
+    </div>
+    <div class="row2">
+      <div class="form-group">
+        <label>성별</label>
+        <select id="in-gender">
+          <option value="M">乾 (남)</option>
+          <option value="F">坤 (여)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>생년월일</label>
+        <input type="date" id="in-birth" value="1990-01-01">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>태어난 시각 (모르면 비워두라)</label>
+      <input type="time" id="in-time">
+    </div>
+    <button class="btn-primary" id="btn-to-cam">용모를 비추러 가다 →</button>
+  </div>
+
+  <!-- ===== SCREEN 3: CAMERA ===== -->
+  <div class="screen" id="camera">
+    <div class="cam-stage">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="cam-overlay"></canvas>
+      <div class="cam-guide"></div>
+      <div class="cam-status">
+        <span class="dot" id="cam-dot"></span>
+        <span id="cam-text">초기화 중…</span>
+      </div>
+    </div>
+    <div class="cam-bottom">
+      <button class="btn-capture" id="btn-capture" disabled></button>
+      <div class="cam-hint">정면을 비추어라. 마음을 가라앉히고 한 호흡 하라.<br><span style="opacity:0.6">안경을 벗고, 이마를 가리지 마라</span></div>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 4: LOADING ===== -->
+  <div class="screen" id="loading">
+    <div class="loading-hanja">解</div>
+    <div class="loading-title">조선의 관상가가<br>그대의 면면을 풀이하노라</div>
+    <div class="loading-progress"><div class="loading-bar" id="load-bar"></div></div>
+    <div id="load-steps" style="margin-top:8px">
+      <div class="loading-step active" id="step-vision">용모를 살피는 중</div>
+      <div class="loading-step" id="step-image">붓으로 형(形)을 잡는 중 (placeholder)</div>
+      <div class="loading-step" id="step-claude">붓을 들어 풀이를 적는 중</div>
+    </div>
+    <div class="loading-trivia" id="trivia">
+      <b>알고 계셨나요?</b><br><span id="trivia-text">관상에서 印堂(인당, 미간)이 넓으면 마음이 너그럽고 시야가 넓다고 본다.</span>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 5: TWIN ===== -->
+  <div class="screen" id="twin">
+    <div class="screen-header">
+      <div class="step"><span class="hanja-small">面</span> 너의 디지털 관상</div>
+    </div>
+    <div class="twin-frame">
+      <img id="twin-img" alt="digital twin" style="display:none">
+      <div id="twin-placeholder" style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;background:linear-gradient(135deg,#2a2118,#1a1612);color:#c7a85e;text-align:center;padding:20px;font-family:Noto Serif KR,serif">
+        <div style="font-size:72px;font-weight:700;letter-spacing:-2px;color:#8b6e40;margin-bottom:12px">面</div>
+        <div style="font-size:13px;letter-spacing:1px;line-height:1.6;color:#c7a85e">조선 관상가의 붓끝에서<br>그대의 면면이 그려지는 중</div>
+        <div style="margin-top:14px;font-size:10px;color:#78716c;font-style:italic">— 디지털 트윈 준비 중 —</div>
+      </div>
+      <svg class="overlay" id="twin-overlay" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="twin-title" id="twin-title">—</div>
+    <div class="twin-sub" id="twin-sub">—</div>
+
+    <div class="twin-measurements">
+      <div class="twin-row"><div class="lbl"><span class="hanja-small">五行</span>오행</div><div class="val" id="t-ohaeng">—</div></div>
+      <div class="twin-row"><div class="lbl"><span class="hanja-small">三停</span>상정/중정/하정</div><div class="val" id="t-samjeong">—</div></div>
+      <div class="twin-row"><div class="lbl"><span class="hanja-small">面型</span>종횡비</div><div class="val" id="t-aspect">—</div></div>
+      <div class="twin-row"><div class="lbl"><span class="hanja-small">對稱</span>좌우 대칭</div><div class="val" id="t-sym">—</div></div>
+      <div class="twin-row"><div class="lbl"><span class="hanja-small">眼間</span>눈 간격</div><div class="val" id="t-eye">—</div></div>
+      <div class="twin-row"><div class="lbl"><span class="hanja-small">口角</span>입꼬리</div><div class="val" id="t-smile">—</div></div>
+    </div>
+
+    <button class="btn-primary" id="btn-to-result">상세 풀이 보기 →</button>
+  </div>
+
+  <!-- ===== SCREEN 6: RESULT ===== -->
+  <div class="screen" id="result">
+    <div class="screen-header">
+      <div class="step"><span class="hanja-small">解</span> 풀이</div>
+      <div class="title" id="result-title">—</div>
+    </div>
+    <div id="result-cards"></div>
+    <button class="btn-ghost" id="btn-restart">처음부터 다시</button>
+  </div>
+
+  <div class="debug" id="debug"></div>
+
+</div>
+
+<script>
+// ===== Debug helper =====
+const DEBUG = location.hash === '#debug';
+const debugEl = document.getElementById('debug');
+if (DEBUG) debugEl.classList.add('show');
+function dbg(msg) {
+  if (!DEBUG) return;
+  const t = new Date().toLocaleTimeString();
+  debugEl.innerHTML += `<div>[${t}] ${msg}</div>`;
+  debugEl.scrollTop = debugEl.scrollHeight;
+}
+window.addEventListener('error', e => dbg('ERROR: ' + e.message));
+
+const $ = id => document.getElementById(id);
+
+// ===== State =====
+const state = {
+  user: null,
+  landmarker: null,
+  stream: null,
+  rafId: null,
+  lastLandmarks: null,
+  capturedB64: null,
+  measurements: null,
+  faceDesc: null,
+  twinB64: null,
+  twinUrl: null,
+  paid: false,
+  analysis: null,
+};
+
+// ===== Screen router =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+// ===== INTRO (서사) =====
+let introIdx = 0;
+const slides = ['slide1','slide2','slide3','slide4','slide5','slide6','slide7'];
+function showSlide(i) {
+  introIdx = i;
+  slides.forEach((s, idx) => $(s).classList.toggle('show', idx === i));
+  document.querySelectorAll('.intro-dot').forEach((d, idx) => d.classList.toggle('active', idx === i));
+  if (i === slides.length - 1) {
+    $('btn-go').classList.add('show');
+    $('tap-hint').style.display = 'none';
+  }
+}
+$('intro').addEventListener('click', (e) => {
+  if (e.target.id === 'btn-go') return;
+  if (introIdx < slides.length - 1) showSlide(introIdx + 1);
+});
+// Auto-advance: 2.2초 간격
+setTimeout(() => showSlide(0), 100);
+let autoTimer = null;
+function scheduleAuto() {
+  if (autoTimer) clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => {
+    if (introIdx < slides.length - 1) { showSlide(introIdx + 1); scheduleAuto(); }
+  }, 2200);
+}
+scheduleAuto();
+
+$('btn-go').addEventListener('click', () => showScreen('input'));
+
+// ===== INPUT =====
+const ZODIAC = ['쥐','소','범','토끼','용','뱀','말','양','원숭이','닭','개','돼지'];
+const getZodiac = (y) => ZODIAC[((y - 1900) % 12 + 12) % 12];
+function getStar(m, d) {
+  const ranges = [[1,20,'염소'],[2,19,'물병'],[3,21,'물고기'],[4,20,'양'],[5,21,'황소'],[6,22,'쌍둥이'],[7,23,'게'],[8,23,'사자'],[9,23,'처녀'],[10,23,'천칭'],[11,23,'전갈'],[12,22,'사수'],[12,31,'염소']];
+  for (const [mm, dd, name] of ranges) if (m < mm || (m === mm && d <= dd)) return name;
+  return '염소';
+}
+
+$('btn-to-cam').addEventListener('click', () => {
+  const name = $('in-name').value.trim() || '익명';
+  const gender = $('in-gender').value;
+  const birth = $('in-birth').value;
+  const time = $('in-time').value;
+  if (!birth) { alert('생년월일을 입력해라'); return; }
+  const [y, m, d] = birth.split('-').map(Number);
+  state.user = {
+    name, gender, birth, time,
+    year: y, month: m, day: d,
+    zodiac: getZodiac(y), star: getStar(m, d)
+  };
+  dbg('User: ' + JSON.stringify(state.user));
+  showScreen('camera');
+  initCamera();
+});
+
+// ===== CAMERA + MediaPipe =====
+async function initCamera() {
+  setCamStatus('거울을 매만지는 중', false);
+  try {
+    // Load MediaPipe
+    const cdns = [
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3",
+      "https://esm.sh/@mediapipe/tasks-vision@0.10.3",
+      "https://unpkg.com/@mediapipe/tasks-vision@0.10.3",
+    ];
+    let mod = null, wasmBase = null;
+    for (const cdn of cdns) {
+      try { mod = await import(cdn); wasmBase = cdn + "/wasm"; dbg('MP loaded: ' + cdn); break; }
+      catch(e) { dbg('MP fail: ' + cdn); }
+    }
+    if (!mod) throw new Error('MediaPipe CDN 전부 실패');
+    const fileset = await mod.FilesetResolver.forVisionTasks(wasmBase);
+    state.landmarker = await mod.FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: {
+        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        delegate: "GPU"
+      },
+      outputFaceBlendshapes: true,
+      runningMode: "VIDEO",
+      numFaces: 1
+    });
+    dbg('Landmarker ready');
+
+    // Camera
+    state.stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+      audio: false
+    });
+    const video = $('video');
+    video.srcObject = state.stream;
+    await new Promise(r => video.onloadedmetadata = r);
+    await video.play();
+    const ov = $('cam-overlay');
+    ov.width = video.videoWidth;
+    ov.height = video.videoHeight;
+    setCamStatus('정면을 비추어라', true);
+    $('btn-capture').disabled = false;
+    startCamLoop();
+  } catch (e) {
+    dbg('Cam error: ' + e.message);
+    setCamStatus('실패: ' + e.message, false);
+    alert('카메라 실패: ' + e.message);
+  }
+}
+function setCamStatus(t, ok) {
+  $('cam-text').textContent = t;
+  $('cam-dot').classList.toggle('ok', !!ok);
+}
+let lastVT = -1;
+function startCamLoop() {
+  const video = $('video');
+  function tick() {
+    if (video.currentTime !== lastVT) {
+      lastVT = video.currentTime;
+      const r = state.landmarker.detectForVideo(video, performance.now());
+      if (r.faceLandmarks && r.faceLandmarks.length) {
+        state.lastLandmarks = r.faceLandmarks[0];
+        state.lastBlend = r.faceBlendshapes?.[0]?.categories || [];
+        drawDots(state.lastLandmarks);
+        setCamStatus('용모가 비추어졌소', true);
+      }
+    }
+    state.rafId = requestAnimationFrame(tick);
+  }
+  tick();
+}
+function drawDots(L) {
+  // v2: 랜드마크 점 표시 제거 (기술 티 빼기). 측정은 백엔드에서만.
+  const cv = $('cam-overlay'); const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+}
+
+// ===== Measurement engine =====
+function dist2(a, b) { const dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx*dx + dy*dy); }
+function measure(L) {
+  const top = dist2(L[10], L[9]);
+  const mid = dist2(L[9], L[2]);
+  const bot = dist2(L[2], L[152]);
+  const total = top + mid + bot;
+  const samjeong = { top: top/total, mid: mid/total, bot: bot/total };
+  const face_h = dist2(L[10], L[152]);
+  const face_w = dist2(L[234], L[454]);
+  const aspect = face_h / face_w;
+  const forehead_w = dist2(L[103], L[332]);
+  const jaw_w = dist2(L[172], L[397]);
+  const taper = forehead_w / jaw_w;
+  let ohaeng;
+  if (aspect > 1.4) ohaeng = '木';
+  else if (taper > 1.15) ohaeng = '火';
+  else if (taper < 0.9) ohaeng = '金';
+  else if (aspect < 1.05) ohaeng = '土';
+  else ohaeng = '水';
+  const pairs = [[33,263],[133,362],[61,291],[78,308],[172,397],[234,454]];
+  let symSum = 0;
+  const cx = (L[10].x + L[152].x) / 2;
+  for (const [l, r] of pairs) symSum += Math.abs(Math.abs(L[l].x - cx) - Math.abs(L[r].x - cx));
+  const sym = Math.max(0, 100 - (symSum / pairs.length) * 1000);
+  const eyeW_L = dist2(L[33], L[133]);
+  const eyeW_R = dist2(L[362], L[263]);
+  const eyeGap = dist2(L[133], L[362]);
+  const eyeCanon = eyeGap / ((eyeW_L + eyeW_R) / 2);
+  const nose_w = dist2(L[98], L[327]);
+  const mouth_w = dist2(L[61], L[291]);
+  const lipMidY = (L[13].y + L[14].y) / 2;
+  const smileScore = -((L[61].y - lipMidY + L[291].y - lipMidY) / 2);
+  const smileLabel = smileScore > 0.005 ? '상행 (복상)' : smileScore < -0.005 ? '하행' : '평';
+  return { samjeong, aspect, taper, ohaeng, sym, eyeCanon, nose_w_ratio: nose_w/eyeGap, mouth_ratio: mouth_w/nose_w, smileLabel };
+}
+
+// ===== Capture =====
+$('btn-capture').addEventListener('click', async () => {
+  if (!state.lastLandmarks) { alert('얼굴이 감지되지 않았다'); return; }
+  $('btn-capture').disabled = true;
+  const video = $('video');
+  const cv = document.createElement('canvas');
+  cv.width = 1024; cv.height = 1024;
+  const ctx = cv.getContext('2d');
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const side = Math.min(vw, vh);
+  const sx = (vw - side) / 2, sy = (vh - side) / 2;
+  ctx.translate(cv.width, 0); ctx.scale(-1, 1);
+  ctx.drawImage(video, sx, sy, side, side, 0, 0, cv.width, cv.height);
+  state.capturedB64 = cv.toDataURL('image/jpeg', 0.85).split(',')[1];
+  state.measurements = measure(state.lastLandmarks);
+  dbg('Captured ' + state.capturedB64.length + ' bytes, ohaeng=' + state.measurements.ohaeng);
+
+  // Stop camera
+  if (state.rafId) cancelAnimationFrame(state.rafId);
+  if (state.stream) state.stream.getTracks().forEach(t => t.stop());
+
+  showScreen('loading');
+  runPipeline();
+});
+
+// ===== Pipeline: vision -> image + analyze (parallel) =====
+const TRIVIAS = [
+  { hanja: '麻衣相書', body: '마의상서에 이르길, 형(形)을 보고 정신(精)을 살피며 정신을 보고 운(運)을 안다.', img: 'assets/1.webp' },
+  { hanja: '印堂', body: '印堂이 넓고 평탄하면 마음이 너그럽고 시야가 넓으니 큰일을 도모할 그릇이라.', img: 'assets/a.jpg' },
+  { hanja: '五官', body: '눈썹은 保壽官, 눈은 監察官, 코는 審辨官, 입은 出納官, 귀는 採聽官이라.', img: 'assets/3.webp' },
+  { hanja: '三停', body: '이마는 초년의 운, 코는 중년의 권세, 턱은 말년의 복록을 안다.', img: 'assets/a.jpg' },
+  { hanja: '五行', body: '얼굴에도 木火土金水가 있으니, 그 형(形)으로 사람의 천성을 헤아린다.', img: 'assets/2.webp' },
+  { hanja: '十二宮', body: '얼굴 위 열두 자리에 사람의 운이 깃들었으니, 命財兄夫妻子女疾厄遷移奴僕官祿田宅福德父母이라.', img: 'assets/b.jpg' },
+  { hanja: '命運', body: '용모로 운명을 가늠하나, 운명은 또 마음으로 바뀐다. 관상은 끝이 아니라 시작이다.', img: 'assets/5.webp' },
+  { hanja: '畵', body: '붓을 들어 그대의 면면을 그리고 있노라…', img: 'assets/4.webp' },
+];
+let triviaIdx = 0;
+function rotateTrivia() {
+  triviaIdx = (triviaIdx + 1) % TRIVIAS.length;
+  const t = TRIVIAS[triviaIdx];
+  const el = $('trivia-text');
+  if (el && el.parentElement) {
+    el.parentElement.innerHTML =
+      '<img class="trivia-img" src="'+t.img+'" alt="'+t.hanja+'">' +
+      '<b style="color:#c7a85e;display:block;margin:8px 0 4px;font-size:14px">'+t.hanja+'</b>' +
+      '<span id="trivia-text">'+t.body+'</span>';
+  }
+}
+
+async function runPipeline() {
+  $('load-bar').style.width = '5%';
+  const triviaTimer = setInterval(rotateTrivia, 4000);
+  rotateTrivia();
+
+  try {
+    // Step 1: Vision (face description)
+    setLoadStep('vision', 'active');
+    $('load-bar').style.width = '15%';
+    const v = await fetch('/api/vision', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: state.capturedB64 })
+    });
+    if (!v.ok) throw new Error('Vision API: ' + (await v.text()));
+    const vj = await v.json();
+    state.faceDesc = vj.description;
+    dbg('Vision: ' + state.faceDesc.substring(0, 80));
+    setLoadStep('vision', 'done');
+
+    // Step 2 & 3: Image + Claude (parallel)
+    $('load-bar').style.width = '30%';
+    setLoadStep('image', 'active');
+    setLoadStep('claude', 'active');
+
+    // v2: 디지털 트윈 생성 일시 중단 (플레이스홀더만). 추후 케이스 분류 + InstantID 통합 예정.
+    const imgP = new Promise(resolve => {
+      setTimeout(() => resolve({ image_url: null, placeholder: true }), 2000);
+    });
+
+    const measureSummary = formatMeasurements(state.measurements);
+    const sajuInfo = `띠: ${state.user.zodiac}, 별자리: ${state.user.star}`;
+    const claudeP = fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        measurements: measureSummary,
+        saju: sajuInfo,
+        user: state.user,
+        faceDescription: state.faceDesc
+      })
+    }).then(r => r.ok ? r.json() : r.text().then(t => { throw new Error('Analyze: ' + t); }));
+
+    // Wait both, but update bar as each completes
+    let done = 0;
+    const advance = () => { done++; $('load-bar').style.width = (30 + done * 35) + '%'; };
+    imgP.then(j => { state.twinUrl = j.image_url; state.twinB64 = j.image_b64 || null; setLoadStep('image', 'done'); advance(); dbg('Twin ready: ' + (j.image_url || 'base64')); });
+    claudeP.then(j => {
+      try { state.analysis = JSON.parse(j.analysis.replace(/^```json\s*|\s*```$/g, '')); }
+      catch(e) { state.analysis = { raw: j.analysis, parseError: e.message }; }
+      setLoadStep('claude', 'done'); advance(); dbg('Claude ready');
+    });
+
+    await Promise.all([imgP, claudeP]);
+    $('load-bar').style.width = '100%';
+    clearInterval(triviaTimer);
+    setTimeout(showTwinResult, 600);
+  } catch (e) {
+    clearInterval(triviaTimer);
+    dbg('Pipeline error: ' + e.message);
+    alert('처리 실패: ' + e.message + '\n.env에 API 키가 정확히 입력됐는지 확인하세요.');
+    showScreen('input');
+  }
+}
+
+function setLoadStep(name, status) {
+  const el = $('step-' + name);
+  el.classList.remove('active', 'done');
+  if (status) el.classList.add(status);
+}
+
+function formatMeasurements(m) {
+  const pct = (v) => Math.round(v*100);
+  return `오행: ${m.ohaeng}形
+三停 비율: 상정 ${pct(m.samjeong.top)}%, 중정 ${pct(m.samjeong.mid)}%, 하정 ${pct(m.samjeong.bot)}%
+얼굴 종횡비: ${m.aspect.toFixed(2)}
+이마/턱 폭비: ${m.taper.toFixed(2)}
+좌우 대칭 점수: ${m.sym.toFixed(1)}/100
+눈 간격 캐논: ${m.eyeCanon.toFixed(2)}
+코 폭 / 눈 간격: ${m.nose_w_ratio.toFixed(2)}
+입 폭 / 코 폭: ${m.mouth_ratio.toFixed(2)}
+입꼬리: ${m.smileLabel}`;
+}
+
+// ===== TWIN screen =====
+function showTwinResult() {
+  showScreen('twin');
+  if (state.twinUrl) {
+    $('twin-img').src = state.twinUrl;
+  } else if (state.twinB64) {
+    $('twin-img').src = 'data:image/png;base64,' + state.twinB64;
+  } else {
+    $('twin-img').src = 'data:image/jpeg;base64,' + state.capturedB64;
+  }
+  drawTwinOverlay();
+
+  const a = state.analysis || {};
+  $('twin-title').textContent = a.title || `${state.measurements.ohaeng}形의 얼굴`;
+  $('twin-sub').textContent = `${state.user.name} · ${state.user.zodiac}띠 · ${state.user.star}자리`;
+  const m = state.measurements;
+  // v2: 정성적 표현
+  $('t-ohaeng').textContent = m.ohaeng + '形';
+  const samDom = (m.samjeong.top > m.samjeong.mid && m.samjeong.top > m.samjeong.bot) ? '上停 강세 (초년)' :
+                 (m.samjeong.bot > m.samjeong.mid) ? '下停 강세 (말년)' :
+                 (m.samjeong.mid > 0.36) ? '中停 강세 (중년)' : '三停 균형';
+  $('t-samjeong').textContent = samDom;
+  $('t-aspect').textContent = m.aspect > 1.4 ? '길고 단정한 형' : (m.aspect < 1.05 ? '두툼한 형' : (m.aspect > 1.18 ? '길쭉한 형' : '균형 잡힌 형'));
+  $('t-sym').textContent = m.sym > 85 ? '매우 고르다' : (m.sym > 70 ? '고른 편' : '개성이 강하다');
+  $('t-eye').textContent = m.eyeCanon > 1.1 ? '넓어 포용력 있다' : (m.eyeCanon < 0.9 ? '가까워 집중력 있다' : '균형 잡혔다');
+  $('t-smile').textContent = m.smileLabel;
+}
+
+function drawTwinOverlay() {
+  const svg = $('twin-overlay');
+  svg.innerHTML = '';
+  // 한자 라벨들 (얼굴 부위 옆에)
+  const labels = [
+    { x: 8,  y: 14, txt: '眉', label: '保壽官' },   // 눈썹 (좌상)
+    { x: 8,  y: 28, txt: '眼', label: '監察官' },   // 눈
+    { x: 8,  y: 50, txt: '鼻', label: '審辨官' },   // 코
+    { x: 8,  y: 72, txt: '口', label: '出納官' },   // 입
+    { x: 88, y: 35, txt: '耳', label: '採聽官' },   // 귀 우측
+    { x: 88, y: 14, txt: '上停', label: '1-30세' },
+    { x: 88, y: 50, txt: '中停', label: '31-50세' },
+    { x: 88, y: 78, txt: '下停', label: '51세-' },
+  ];
+  for (const lab of labels) {
+    // 배경 박스
+    const w = lab.txt.length * 6.5 + 3;
+    svg.insertAdjacentHTML('beforeend',
+      `<rect class="twin-tag" x="${lab.x - w/2}" y="${lab.y - 5}" width="${w}" height="9" rx="1.5"/>` +
+      `<text class="twin-label" x="${lab.x}" y="${lab.y + 1.5}" text-anchor="middle" font-size="6">${lab.txt}</text>`
+    );
+    if (lab.label) {
+      svg.insertAdjacentHTML('beforeend',
+        `<text x="${lab.x}" y="${lab.y + 8}" text-anchor="middle" font-size="2.5" fill="#c7a85e" opacity="0.7">${lab.label}</text>`
+      );
+    }
+  }
+}
+
+$('btn-to-result').addEventListener('click', () => { showScreen('result'); renderResult(); });
+
+// ===== RESULT screen =====
+function renderResult() {
+  const a = state.analysis || {};
+  $('result-title').textContent = a.title || `${state.measurements.ohaeng}形`;
+  const cards = $('result-cards');
+  cards.innerHTML = '';
+  const isPaid = state.paid === true;
+
+  if (a.parseError) {
+    cards.innerHTML = `<div class="err-banner"><b>해석 파싱 실패</b><br>${a.parseError}<br><br><pre style="white-space:pre-wrap;font-size:12px">${escapeHtml(a.raw || '')}</pre></div>`;
+    return;
+  }
+
+  // ===== 무료 카드 =====
+  if (a.ohaeng_meaning) cards.innerHTML += card('五行', state.measurements.ohaeng + '形 — 얼굴 기운', a.ohaeng_meaning);
+  if (a.samjeong) cards.innerHTML += card('三停', '인생 3구간', a.samjeong);
+
+  // ===== 페이월 =====
+  if (!isPaid) {
+    cards.innerHTML += `<div class="paywall-card">
+      <div class="paywall-seal">印</div>
+      <div class="paywall-title">상세 풀이는 잠겨 있다</div>
+      <div class="paywall-sub">아래 풀이는 결제 후 펼쳐진다.</div>
+      <ul class="paywall-list">
+        <li><b>五官</b> 눈·코·입·눈썹·귀 다섯 부위의 깊은 풀이</li>
+        <li><b>命理</b> 그대의 사주와 관상이 맞물리는 자리</li>
+        <li><b>職</b> 그대에게 맞는 역할 셋</li>
+        <li><b>合</b> 그대와 어울리는 사람의 면면</li>
+        <li><b>運</b> 올해 운세와 한 말씀</li>
+        <li><b>面</b> 조선풍 디지털 면(面) 고해상도 + 두루마리 PDF</li>
+      </ul>
+      <button class="paywall-btn" onclick="alert('결제 모듈은 곧 연결됩니다. (현재 자리표시 상태)')">풀이를 마저 듣다 — 8,900원</button>
+      <div class="paywall-tiers">
+        <span>기초 4,900원</span> · <span class="featured">본격 8,900원</span> · <span>깊은 14,900원</span>
+      </div>
+    </div>`;
+    if (a.ogwan) cards.innerHTML += blurredCard('五官', '오관 풀이');
+    if (a.jobs && a.jobs.length) cards.innerHTML += blurredCard('職', '너에게 맞는 역할');
+    if (a.compatibility) cards.innerHTML += blurredCard('合', '잘 맞는 사람');
+    return;
+  }
+
+  // ===== 유료 카드 =====
+  if (a.ogwan) {
+    let ogwanHtml = '';
+    const map = { '눈': '監察官', '코': '審辨官', '입': '出納官', '눈썹': '保壽官', '귀': '採聽官' };
+    for (const [k, v] of Object.entries(a.ogwan)) {
+      ogwanHtml += `<div class="ogwan-item"><b>${k}</b> <span style="color:#b45309;font-size:11px;margin-left:4px">${map[k]||''}</span><br>${v}</div>`;
+    }
+    cards.innerHTML += `<div class="result-card"><h3><span class="hanja-small">五官</span>오관 풀이</h3>${ogwanHtml}</div>`;
+  }
+  if (a.saju_summary) cards.innerHTML += card('命理', '관상 + 사주 통합', a.saju_summary);
+  if (a.jobs && a.jobs.length) {
+    let jobHtml = '';
+    for (const j of a.jobs) {
+      jobHtml += `<div class="job-row"><div><div class="job-name">${j.name}</div><div class="job-reason">${j.reason||''}</div></div><div class="job-score">${j.score}</div></div>`;
+    }
+    cards.innerHTML += `<div class="result-card"><h3><span class="hanja-small">職</span>너에게 맞는 역할</h3>${jobHtml}</div>`;
+  }
+  if (a.compatibility) cards.innerHTML += card('合', '잘 맞는 사람', a.compatibility);
+  if (a.advice) cards.innerHTML += card('運', '조언', a.advice);
+}
+function blurredCard(hanja, title) {
+  return `<div class="result-card blurred-card"><h3><span class="hanja-small">${hanja}</span>${title}</h3><div class="blur-content">관상가 가로되, 그대의 ${title}은(는) 깊은 뜻을 품고 있어 한 마디로 다할 수 없으니… (잠긴 풀이)</div><div class="blur-lock">🔒 결제 후 펼쳐진다</div></div>`;
+}
+function card(hanja, title, body) {
+  return `<div class="result-card"><h3><span class="hanja-small">${hanja}</span>${title}</h3><p>${body}</p></div>`;
+}
+function escapeHtml(s) { return (s||'').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+$('btn-restart').addEventListener('click', () => {
+  state.user = null; state.capturedB64 = null; state.measurements = null;
+  state.twinB64 = null; state.twinUrl = null; state.analysis = null; state.faceDesc = null;
+  introIdx = 0; showSlide(0);
+  $('btn-go').classList.remove('show');
+  $('tap-hint').style.display = 'block';
+  showScreen('intro');
+});
+
+</script>
+</body>
+</html>

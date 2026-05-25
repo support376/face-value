@@ -1,0 +1,51 @@
+# ====================================
+#  Git 제외 목록
+# ====================================
+# 절대 GitHub에 올리면 안 되는 파일들
+
+# 환경변수 (API 키 포함)
+.env
+.env.local
+.env.production
+.env.development
+
+# 로그
+*.log
+logs/
+
+# OS 잡파일
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 에디터
+.vscode/
+.idea/
+*.swp
+*~
+
+# Node modules (호스팅 시)
+node_modules/
+package-lock.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 빌드 산출물
+dist/
+build/
+.next/
+.vercel/
+.cache/
+
+# 임시 파일
+tmp/
+temp/
+*.tmp
+
+# 백업
+*.bak
+*.orig

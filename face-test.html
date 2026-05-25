@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관상 분석 테스트 v0.1</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
+  background: #0a0a0a;
+  color: #fafaf9;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+.app { max-width: 1200px; margin: 0 auto; padding: 20px; }
+h1 { font-size: 20px; margin: 0 0 4px; font-weight: 700; }
+.sub { color: #a8a29e; font-size: 13px; margin-bottom: 24px; }
+
+/* 화면 전환 */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* 폼 */
+.form {
+  background: #1c1917;
+  border: 1px solid #292524;
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 480px;
+  margin: 40px auto;
+}
+.form-group { margin-bottom: 16px; }
+.form-group label {
+  display: block;
+  font-size: 12px;
+  color: #a8a29e;
+  margin-bottom: 6px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.form-group input, .form-group select {
+  width: 100%;
+  padding: 10px 12px;
+  background: #0a0a0a;
+  border: 1px solid #44403c;
+  border-radius: 6px;
+  color: #fafaf9;
+  font-size: 14px;
+  font-family: inherit;
+}
+.form-group input:focus, .form-group select:focus { outline: none; border-color: #fafaf9; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.btn {
+  width: 100%;
+  padding: 12px 16px;
+  background: #fafaf9;
+  color: #0a0a0a;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  margin-top: 8px;
+}
+.btn:hover { background: #d6d3d1; }
+.btn:disabled { background: #44403c; color: #78716c; cursor: not-allowed; }
+.btn.ghost { background: transparent; color: #fafaf9; border: 1px solid #44403c; }
+.btn.ghost:hover { background: #1c1917; }
+
+/* 카메라 화면 */
+.cam-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 16px;
+  margin-top: 12px;
+}
+@media(max-width: 900px) { .cam-layout { grid-template-columns: 1fr; } }
+.cam-wrap {
+  position: relative;
+  background: #000;
+  border-radius: 8px;
+  overflow: hidden;
+  aspect-ratio: 4/3;
+}
+#video, #overlay {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+#video { transform: scaleX(-1); }
+#overlay { transform: scaleX(-1); }
+.status-bar {
+  position: absolute;
+  top: 10px; left: 10px;
+  background: rgba(0,0,0,0.7);
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  z-index: 2;
+}
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b91c1c;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.status-dot.ok { background: #15803d; animation: pulse 1.5s infinite; }
+@keyframes pulse { 50% { opacity: 0.4; } }
+
+.panel {
+  background: #1c1917;
+  border: 1px solid #292524;
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.panel h3 { font-size: 12px; margin: 0 0 10px; color: #a8a29e; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
+.metric { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 13px; }
+.metric .label { color: #a8a29e; }
+.metric .val { font-family: ui-monospace, monospace; font-weight: 700; }
+
+.bar { background: #292524; height: 6px; border-radius: 3px; overflow: hidden; margin: 4px 0; }
+.bar-fill { background: #fafaf9; height: 100%; transition: width 0.3s; }
+.tri-bar { display: flex; height: 24px; border-radius: 4px; overflow: hidden; margin: 8px 0; background: #292524; }
+.tri-seg { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; transition: flex 0.3s; }
+.tri-seg.top { background: #dc2626; color: #fff; }
+.tri-seg.mid { background: #d97706; color: #fff; }
+.tri-seg.bot { background: #15803d; color: #fff; }
+
+.tag {
+  display: inline-block;
+  padding: 3px 8px;
+  background: #292524;
+  border-radius: 4px;
+  font-size: 11px;
+  margin: 2px;
+  font-family: ui-monospace, monospace;
+}
+.tag.big { padding: 6px 12px; font-size: 14px; background: #fafaf9; color: #0a0a0a; font-weight: 700; }
+
+.controls { display: flex; gap: 8px; margin-top: 12px; }
+.controls .btn { margin: 0; flex: 1; }
+
+/* 결과 화면 */
+.result-grid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; margin-top: 16px; }
+@media(max-width: 900px) { .result-grid { grid-template-columns: 1fr; } }
+.result-img { width: 100%; border-radius: 8px; background: #1c1917; }
+.result-card {
+  background: #1c1917;
+  border: 1px solid #292524;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.result-card h3 { margin: 0 0 8px; font-size: 14px; color: #fde68a; }
+.result-card p { margin: 6px 0; font-size: 13px; color: #d6d3d1; }
+.result-card .meta { font-family: ui-monospace, monospace; font-size: 11px; color: #78716c; }
+
+.err {
+  background: #450a0a;
+  border: 1px solid #b91c1c;
+  color: #fecaca;
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.hint {
+  background: #1c1917;
+  border-left: 3px solid #fde68a;
+  padding: 10px 14px;
+  margin: 12px 0;
+  font-size: 12px;
+  color: #d6d3d1;
+}
+.hint code { background: #0a0a0a; padding: 1px 6px; border-radius: 3px; font-family: ui-monospace, monospace; font-size: 11px; }
+.user-info { font-size: 12px; color: #78716c; margin-bottom: 8px; }
+.user-info b { color: #fafaf9; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <h1>관상 분석 테스트 v0.1</h1>
+  <p class="sub">생년월일·이름 + MediaPipe 478 랜드마크 실시간 분석 · 룰베이스 해석</p>
+
+  <!-- 화면 1: 입력 -->
+  <div class="screen active" id="screen1">
+    <div class="form">
+      <h2 style="margin:0 0 16px;font-size:16px">기본 정보</h2>
+      <div class="form-group">
+        <label>이름</label>
+        <input type="text" id="in-name" placeholder="홍길동" maxlength="20">
+      </div>
+      <div class="row2">
+        <div class="form-group">
+          <label>성별</label>
+          <select id="in-gender">
+            <option value="M">남</option>
+            <option value="F">여</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>생년월일</label>
+          <input type="date" id="in-birth" value="1990-01-01">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>출생시간 (모르면 비워두기)</label>
+        <input type="time" id="in-time">
+      </div>
+      <button class="btn" id="btn-start">카메라 시작 →</button>
+      <p class="hint" style="margin-top:16px">
+        카메라 권한이 거부되면 아래 안내를 참고하세요. 모든 분석은 <b>브라우저 내에서만</b> 처리되며 서버 전송 없음.
+      </p>
+    </div>
+  </div>
+
+  <!-- 화면 2: 카메라 + 실시간 분석 -->
+  <div class="screen" id="screen2">
+    <div class="user-info" id="user-info"></div>
+    <div class="cam-layout">
+      <div class="cam-wrap">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="status-bar">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-text">초기화 중…</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h3>三停 비율 (상정/중정/하정)</h3>
+          <div class="tri-bar" id="tri-bar">
+            <div class="tri-seg top" style="flex:1">33</div>
+            <div class="tri-seg mid" style="flex:1">33</div>
+            <div class="tri-seg bot" style="flex:1">33</div>
+          </div>
+          <div class="metric"><span class="label">상정</span><span class="val" id="m-top">—</span></div>
+          <div class="metric"><span class="label">중정</span><span class="val" id="m-mid">—</span></div>
+          <div class="metric"><span class="label">하정</span><span class="val" id="m-bot">—</span></div>
+        </div>
+
+        <div class="panel">
+          <h3>얼굴 형태</h3>
+          <div class="metric"><span class="label">종횡비</span><span class="val" id="m-aspect">—</span></div>
+          <div class="metric"><span class="label">이마/턱 폭비</span><span class="val" id="m-taper">—</span></div>
+          <div class="metric"><span class="label">좌우 대칭</span><span class="val" id="m-sym">—</span></div>
+          <div class="metric"><span class="label">五行 판정</span><span class="tag big" id="m-ohaeng">—</span></div>
+        </div>
+
+        <div class="panel">
+          <h3>五官 측정</h3>
+          <div class="metric"><span class="label">눈 크기 (캐논)</span><span class="val" id="m-eye">—</span></div>
+          <div class="metric"><span class="label">코 폭</span><span class="val" id="m-nose">—</span></div>
+          <div class="metric"><span class="label">입 폭</span><span class="val" id="m-mouth">—</span></div>
+          <div class="metric"><span class="label">입꼬리</span><span class="val" id="m-smile">—</span></div>
+          <div class="metric"><span class="label">눈썹 각도</span><span class="val" id="m-brow">—</span></div>
+        </div>
+
+        <div class="panel">
+          <h3>표정 (Blendshape Top 3)</h3>
+          <div id="m-blend">—</div>
+        </div>
+
+        <div class="controls">
+          <button class="btn ghost" id="btn-back">← 뒤로</button>
+          <button class="btn" id="btn-capture">캡처 + 분석</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 화면 3: 결과 -->
+  <div class="screen" id="screen3">
+    <div class="user-info" id="user-info-r"></div>
+    <div class="result-grid">
+      <div>
+        <img id="snap" class="result-img">
+        <div class="result-card">
+          <h3>측정 요약</h3>
+          <div class="meta" id="r-meta"></div>
+        </div>
+      </div>
+      <div id="r-interpret"></div>
+    </div>
+    <div class="controls" style="max-width:480px;margin:20px auto 0">
+      <button class="btn ghost" id="btn-retry">← 다시 촬영</button>
+      <button class="btn" id="btn-newuser">처음으로</button>
+    </div>
+  </div>
+
+  <div id="err-zone"></div>
+  <div id="debug-zone" style="background:#0a0a0a;border:1px solid #292524;padding:12px;border-radius:6px;margin-top:16px;font-family:ui-monospace,monospace;font-size:11px;color:#a8a29e;max-height:240px;overflow-y:auto">
+    <div style="color:#fde68a;margin-bottom:6px;font-weight:700">[DEBUG LOG]</div>
+    <div id="debug-log"></div>
+  </div>
+
+</div>
+
+<script>
+// 전역 에러를 화면에 무조건 띄움 (module 스크립트보다 먼저 등록)
+window.__dbg = function(msg, color) {
+  const log = document.getElementById('debug-log');
+  if (!log) return;
+  const time = new Date().toLocaleTimeString();
+  const line = document.createElement('div');
+  line.style.color = color || '#a8a29e';
+  line.textContent = '[' + time + '] ' + msg;
+  log.appendChild(line);
+  log.scrollTop = log.scrollHeight;
+};
+window.addEventListener('error', function(e) {
+  window.__dbg('JS ERROR: ' + (e.message || e) + ' @ ' + (e.filename || '?') + ':' + (e.lineno || '?'), '#fca5a5');
+  const ez = document.getElementById('err-zone');
+  if (ez) ez.innerHTML = '<div class="err"><b>JavaScript 에러</b>: ' + (e.message || e) + '<br>위치: ' + (e.filename || '?') + ':' + (e.lineno || '?') + '<br>디버그 로그 확인.</div>';
+});
+window.addEventListener('unhandledrejection', function(e) {
+  window.__dbg('PROMISE REJECT: ' + (e.reason && e.reason.message || e.reason), '#fca5a5');
+});
+window.__dbg('페이지 로드됨', '#86efac');
+window.__dbg('Protocol: ' + location.protocol + ' / Host: ' + location.host, '#86efac');
+window.__dbg('Browser: ' + navigator.userAgent.split(') ')[0] + ')', '#a8a29e');
+window.__dbg('mediaDevices 지원: ' + !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), '#86efac');
+</script>
+
+<script type="module">
+window.__dbg('ES module 스크립트 시작', '#86efac');
+let FaceLandmarker, FilesetResolver;
+
+// 여러 CDN 폴백 시도
+const cdnCandidates = [
+  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3",
+  "https://esm.sh/@mediapipe/tasks-vision@0.10.3",
+  "https://unpkg.com/@mediapipe/tasks-vision@0.10.3",
+  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14",
+];
+let successCdn = null;
+for (const cdn of cdnCandidates) {
+  try {
+    window.__dbg('MediaPipe 모듈 import 시도: ' + cdn, '#fde68a');
+    const mod = await import(cdn);
+    FaceLandmarker = mod.FaceLandmarker;
+    FilesetResolver = mod.FilesetResolver;
+    if (FaceLandmarker && FilesetResolver) {
+      successCdn = cdn;
+      window.__dbg('✓ MediaPipe 모듈 import 성공: ' + cdn, '#86efac');
+      break;
+    }
+  } catch (e) {
+    window.__dbg('  실패: ' + e.message.substring(0, 80), '#fca5a5');
+  }
+}
+if (!successCdn) {
+  document.getElementById('err-zone').innerHTML = '<div class="err"><b>MediaPipe CDN 전부 실패</b>: 모든 CDN 차단됨. 회사/학교 네트워크일 가능성. 일반 인터넷으로 재시도.</div>';
+  throw new Error('All CDN failed');
+}
+// wasm 경로도 같은 CDN 버전에 맞춤
+window.__MP_WASM = successCdn + "/wasm";
+window.__dbg('WASM 경로: ' + window.__MP_WASM, '#86efac');
+
+const $ = (id) => document.getElementById(id);
+const errZone = $("err-zone");
+const showErr = (msg) => {
+  errZone.innerHTML = `<div class="err">${msg}</div>`;
+  window.__dbg('SHOW ERR: ' + msg.replace(/<[^>]+>/g, ''), '#fca5a5');
+};
+window.__dbg('✓ 핸들러 등록 시작', '#86efac');
+
+// ===== 상태 =====
+const state = {
+  user: null,
+  landmarker: null,
+  stream: null,
+  rafId: null,
+  lastResult: null,
+};
+
+// ===== 화면 전환 =====
+function showScreen(n) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(`screen${n}`).classList.add('active');
+}
+
+// ===== 띠/별자리 (간단) =====
+const ZODIAC_KR = ['쥐','소','범','토끼','용','뱀','말','양','원숭이','닭','개','돼지'];
+function getZodiac(year) {
+  // 1900 = 쥐
+  const idx = (year - 1900) % 12;
+  return ZODIAC_KR[(idx + 12) % 12];
+}
+function getStar(m, d) {
+  const dates = [[1,20,'염소'],[2,19,'물병'],[3,21,'물고기'],[4,20,'양'],[5,21,'황소'],[6,22,'쌍둥이'],[7,23,'게'],[8,23,'사자'],[9,23,'처녀'],[10,23,'천칭'],[11,23,'전갈'],[12,22,'사수'],[12,31,'염소']];
+  for (const [mm, dd, name] of dates) {
+    if (m < mm || (m === mm && d <= dd)) return name;
+  }
+  return '염소';
+}
+
+// ===== file:// 프로토콜 감지 =====
+if (location.protocol === 'file:') {
+  showErr(
+    '<b>주의:</b> 이 페이지가 <code>file://</code>로 열려있어 Chrome이 카메라와 모듈 로드를 차단합니다.<br>' +
+    '같은 폴더의 <b>start.bat</b>을 더블클릭하면 로컬 서버가 자동으로 뜨고 브라우저가 열립니다.<br>' +
+    '또는 Firefox로 이 파일을 열어보세요 (Firefox는 file://에서도 작동).'
+  );
+}
+
+// ===== 입력 =====
+window.__dbg('btn-start 핸들러 등록', '#86efac');
+$("btn-start").addEventListener('click', async () => {
+  window.__dbg('▶ 카메라 시작 버튼 클릭됨', '#fde68a');
+  const name = $("in-name").value.trim() || '익명';
+  const gender = $("in-gender").value;
+  const birth = $("in-birth").value;
+  const time = $("in-time").value;
+  if (!birth) { showErr('생년월일을 입력하세요.'); return; }
+  const [y, m, d] = birth.split('-').map(Number);
+  state.user = { name, gender, birth, time, year: y, month: m, day: d, zodiac: getZodiac(y), star: getStar(m, d) };
+
+  const info = `<b>${name}</b> · ${gender==='M'?'남':'여'} · ${birth}${time?' '+time:''} · ${state.user.zodiac}띠 · ${state.user.star}자리`;
+  $("user-info").innerHTML = info;
+  $("user-info-r").innerHTML = info;
+
+  window.__dbg('화면 2로 전환', '#86efac');
+  showScreen(2);
+  try {
+    await initMediaPipe();
+    await initCamera();
+    startLoop();
+    window.__dbg('✓ 모든 초기화 완료, 분석 루프 시작', '#86efac');
+  } catch (e) {
+    window.__dbg('초기화 중단: ' + e.message, '#fca5a5');
+  }
+});
+
+// ===== MediaPipe 로드 =====
+async function initMediaPipe() {
+  setStatus('모델 로딩 중…', false);
+  window.__dbg('initMediaPipe: WASM fileset 로딩...', '#fde68a');
+  try {
+    const fileset = await FilesetResolver.forVisionTasks(window.__MP_WASM);
+    window.__dbg('✓ WASM fileset 로드됨, FaceLandmarker 모델 다운로드...', '#fde68a');
+    state.landmarker = await FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: {
+        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        delegate: "GPU"
+      },
+      outputFaceBlendshapes: true,
+      outputFacialTransformationMatrixes: false,
+      runningMode: "VIDEO",
+      numFaces: 1
+    });
+    window.__dbg('✓ FaceLandmarker 준비 완료', '#86efac');
+  } catch (e) {
+    showErr(
+      '<b>MediaPipe 모델 로드 실패</b>: ' + e.message + '<br>' +
+      '원인: (1) file:// 프로토콜 → ES module 차단, (2) 인터넷 차단, (3) CDN 접근 불가.<br>' +
+      '<b>해결</b>: 같은 폴더의 start.bat 더블클릭으로 로컬 서버 띄우기.'
+    );
+    throw e;
+  }
+}
+
+// ===== 카메라 =====
+async function initCamera() {
+  setStatus('카메라 권한 요청 중…', false);
+  window.__dbg('initCamera: getUserMedia 호출...', '#fde68a');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showErr('이 브라우저는 카메라 API를 지원하지 않거나 보안 컨텍스트(https/localhost)가 아님. start.bat 실행 후 http://localhost:8765 로 접속하세요.');
+    throw new Error('No getUserMedia');
+  }
+  try {
+    state.stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+      audio: false
+    });
+    const video = $("video");
+    video.srcObject = state.stream;
+    await new Promise(r => video.onloadedmetadata = r);
+    await video.play();
+    const overlay = $("overlay");
+    overlay.width = video.videoWidth;
+    overlay.height = video.videoHeight;
+    setStatus('실시간 분석 중', true);
+    window.__dbg('✓ 카메라 스트림 활성: ' + video.videoWidth + 'x' + video.videoHeight, '#86efac');
+  } catch (e) {
+    let hint = '';
+    if (e.name === 'NotAllowedError') hint = '브라우저에서 카메라 권한을 거부함. 주소창 왼쪽 자물쇠 아이콘 → 카메라 허용으로 변경.';
+    else if (e.name === 'NotFoundError') hint = '카메라 디바이스를 찾지 못함. 외장 캠 연결 확인.';
+    else if (e.name === 'NotReadableError') hint = '다른 앱이 카메라를 점유 중. Zoom/Teams/OBS 등 종료 후 재시도.';
+    else hint = 'file:// 프로토콜은 차단됨. start.bat으로 로컬 서버 띄우기.';
+    showErr('<b>카메라 접근 실패 (' + e.name + ')</b>: ' + e.message + '<br>' + hint);
+    throw e;
+  }
+}
+
+function setStatus(text, ok) {
+  $("status-text").textContent = text;
+  $("status-dot").classList.toggle('ok', !!ok);
+}
+
+// ===== 거리 함수 =====
+function dist3(a, b) {
+  const dx = a.x - b.x, dy = a.y - b.y, dz = (a.z||0) - (b.z||0);
+  return Math.sqrt(dx*dx + dy*dy + dz*dz);
+}
+function dist2(a, b) {
+  const dx = a.x - b.x, dy = a.y - b.y;
+  return Math.sqrt(dx*dx + dy*dy);
+}
+
+// ===== 측정 엔진 =====
+function measure(L) {
+  // 三停
+  const top    = dist2(L[10],  L[9]);
+  const mid    = dist2(L[9],   L[2]);
+  const bot    = dist2(L[2],   L[152]);
+  const total  = top + mid + bot;
+  const samjeong = { top: top/total, mid: mid/total, bot: bot/total };
+
+  // 얼굴 종횡비
+  const face_h = dist2(L[10], L[152]);
+  const face_w = dist2(L[234], L[454]);
+  const aspect = face_h / face_w;
+
+  // 이마/턱 폭
+  const forehead_w = dist2(L[103], L[332]);
+  const jaw_w      = dist2(L[172], L[397]);
+  const taper      = forehead_w / jaw_w;
+
+  // 五行 판정
+  let ohaeng;
+  if (aspect > 1.4) ohaeng = '木';
+  else if (taper > 1.15) ohaeng = '火';
+  else if (taper < 0.9) ohaeng = '金';
+  else if (aspect < 1.05) ohaeng = '土';
+  else ohaeng = '水';
+
+  // 좌우 대칭 (간단)
+  const pairs = [[33,263],[133,362],[61,291],[78,308],[172,397],[234,454]];
+  let symSum = 0;
+  const centerX = (L[10].x + L[152].x) / 2;
+  for (const [l, r] of pairs) {
+    const lDist = Math.abs(L[l].x - centerX);
+    const rDist = Math.abs(L[r].x - centerX);
+    symSum += Math.abs(lDist - rDist);
+  }
+  const sym = 100 - Math.min(100, (symSum / pairs.length) * 1000);
+
+  // 눈 (좌)
+  const eyeW_L = dist2(L[33], L[133]);
+  const eyeW_R = dist2(L[362], L[263]);
+  const eyeGap = dist2(L[133], L[362]);
+  const eyeCanon = eyeGap / ((eyeW_L + eyeW_R) / 2);
+
+  // 코
+  const nose_w = dist2(L[98], L[327]);
+  const nose_ratio = nose_w / eyeGap;
+
+  // 입
+  const mouth_w = dist2(L[61], L[291]);
+  const mouth_ratio = mouth_w / nose_w;
+
+  // 입꼬리 (y좌표; 정규화 0이 위)
+  const lipMidY = (L[13].y + L[14].y) / 2;
+  const leftCorner = L[61].y - lipMidY;
+  const rightCorner = L[291].y - lipMidY;
+  const smileScore = -((leftCorner + rightCorner) / 2); // 음수=처짐, 양수=올라감
+  const smileLabel = smileScore > 0.005 ? '상행' : smileScore < -0.005 ? '하행' : '평';
+
+  // 눈썹 각도 (좌)
+  const browInner = L[55];
+  const browOuter = L[46];
+  const browAngle = Math.atan2(browOuter.y - browInner.y, browOuter.x - browInner.x) * 180 / Math.PI;
+
+  return {
+    samjeong, aspect, taper, ohaeng, sym,
+    eyeCanon, nose_ratio, mouth_ratio, smileScore, smileLabel, browAngle
+  };
+}
+
+// ===== 오버레이 그리기 =====
+function draw(L) {
+  const cv = $("overlay");
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = 'rgba(250,250,249,0.6)';
+  for (const p of L) {
+    ctx.beginPath();
+    ctx.arc(p.x * cv.width, p.y * cv.height, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // 주요 포인트 강조
+  const key = [10, 9, 2, 152, 234, 454, 103, 332, 172, 397, 33, 263, 61, 291];
+  ctx.fillStyle = '#ef4444';
+  for (const i of key) {
+    ctx.beginPath();
+    ctx.arc(L[i].x * cv.width, L[i].y * cv.height, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // 三停 가이드 선
+  ctx.strokeStyle = 'rgba(253,224,71,0.7)';
+  ctx.lineWidth = 1;
+  [[10,9],[9,2],[2,152]].forEach(([a,b]) => {
+    ctx.beginPath();
+    ctx.moveTo(L[a].x * cv.width, L[a].y * cv.height);
+    ctx.lineTo(L[b].x * cv.width, L[b].y * cv.height);
+    ctx.stroke();
+  });
+}
+
+// ===== UI 업데이트 =====
+function updateUI(m, blend) {
+  const pct = (v) => Math.round(v * 100);
+  const bar = $("tri-bar");
+  bar.children[0].style.flex = m.samjeong.top;
+  bar.children[1].style.flex = m.samjeong.mid;
+  bar.children[2].style.flex = m.samjeong.bot;
+  bar.children[0].textContent = pct(m.samjeong.top);
+  bar.children[1].textContent = pct(m.samjeong.mid);
+  bar.children[2].textContent = pct(m.samjeong.bot);
+
+  $("m-top").textContent = pct(m.samjeong.top) + '%';
+  $("m-mid").textContent = pct(m.samjeong.mid) + '%';
+  $("m-bot").textContent = pct(m.samjeong.bot) + '%';
+  $("m-aspect").textContent = m.aspect.toFixed(2);
+  $("m-taper").textContent = m.taper.toFixed(2);
+  $("m-sym").textContent = m.sym.toFixed(1);
+  $("m-ohaeng").textContent = m.ohaeng;
+  $("m-eye").textContent = m.eyeCanon.toFixed(2);
+  $("m-nose").textContent = m.nose_ratio.toFixed(2);
+  $("m-mouth").textContent = m.mouth_ratio.toFixed(2);
+  $("m-smile").textContent = m.smileLabel;
+  $("m-brow").textContent = m.browAngle.toFixed(1) + '°';
+
+  if (blend && blend.length) {
+    const top3 = [...blend].sort((a,b) => b.score - a.score).filter(x=>x.categoryName!=='_neutral').slice(0,3);
+    $("m-blend").innerHTML = top3.map(b =>
+      `<div class="metric"><span class="label">${b.categoryName}</span><span class="val">${(b.score*100).toFixed(0)}%</span></div>`
+    ).join('');
+  }
+}
+
+// ===== 메인 루프 =====
+let lastVideoTime = -1;
+function startLoop() {
+  const video = $("video");
+  function tick() {
+    if (video.currentTime !== lastVideoTime) {
+      lastVideoTime = video.currentTime;
+      const result = state.landmarker.detectForVideo(video, performance.now());
+      if (result.faceLandmarks && result.faceLandmarks.length > 0) {
+        const L = result.faceLandmarks[0];
+        const m = measure(L);
+        const blend = result.faceBlendshapes && result.faceBlendshapes[0] ? result.faceBlendshapes[0].categories : [];
+        state.lastResult = { L, m, blend };
+        draw(L);
+        updateUI(m, blend);
+        setStatus('얼굴 감지 중', true);
+      } else {
+        setStatus('얼굴이 안 보임', false);
+      }
+    }
+    state.rafId = requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+// ===== 컨트롤 =====
+$("btn-back").addEventListener('click', stopAndBack);
+$("btn-retry").addEventListener('click', () => { showScreen(2); });
+$("btn-newuser").addEventListener('click', () => { stopAndBack(); });
+
+function stopAndBack() {
+  if (state.rafId) cancelAnimationFrame(state.rafId);
+  if (state.stream) state.stream.getTracks().forEach(t => t.stop());
+  state.stream = null;
+  showScreen(1);
+}
+
+// ===== 캡처 + 해석 =====
+$("btn-capture").addEventListener('click', () => {
+  if (!state.lastResult) { showErr('얼굴이 감지되지 않았습니다.'); return; }
+  const video = $("video");
+  const cv = document.createElement('canvas');
+  cv.width = video.videoWidth;
+  cv.height = video.videoHeight;
+  const ctx = cv.getContext('2d');
+  ctx.translate(cv.width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, 0, 0);
+  $("snap").src = cv.toDataURL('image/jpeg', 0.85);
+
+  const { m, blend } = state.lastResult;
+  $("r-meta").innerHTML = `
+    三停: ${(m.samjeong.top*100).toFixed(0)} / ${(m.samjeong.mid*100).toFixed(0)} / ${(m.samjeong.bot*100).toFixed(0)}<br>
+    종횡비: ${m.aspect.toFixed(2)} · 이마/턱: ${m.taper.toFixed(2)} · 대칭: ${m.sym.toFixed(1)}<br>
+    五行: <b>${m.ohaeng}</b> · 입꼬리: ${m.smileLabel}<br>
+    눈캐논: ${m.eyeCanon.toFixed(2)} · 코폭: ${m.nose_ratio.toFixed(2)} · 입폭: ${m.mouth_ratio.toFixed(2)}
+  `;
+  $("r-interpret").innerHTML = interpret(m, blend, state.user);
+  showScreen(3);
+});
+
+// ===== 룰베이스 해석 =====
+function interpret(m, blend, user) {
+  const cards = [];
+
+  // 三停
+  const dom = m.samjeong.top > m.samjeong.mid && m.samjeong.top > m.samjeong.bot ? '上停' :
+              m.samjeong.bot > m.samjeong.mid ? '下停' : '中停';
+  const samText = {
+    '上停': '이마가 발달한 타입. 머리가 빨리 트이고 어린 시절 잠재력이 두드러진다. 학업·정신노동·기획에 강점.',
+    '中停': '중년 강세형. 30~50대에 본격적으로 자기 영역을 만드는 대기만성. 의지·실행력이 살아있는 시기가 핵심.',
+    '下停': '말년 안정형. 후반전이 풍성하고 가족·자손운이 좋다. 후덕한 인상으로 신뢰를 모으는 타입.'
+  }[dom];
+  const balance = Math.max(m.samjeong.top, m.samjeong.mid, m.samjeong.bot) - Math.min(m.samjeong.top, m.samjeong.mid, m.samjeong.bot);
+  const balanceText = balance < 0.05 ? ' 三停 균형이 매우 좋아 전 생애 운이 고르게 흐름.' : balance < 0.1 ? ' 균형이 양호한 편.' : ' 한쪽 시기가 두드러지는 편차형.';
+  cards.push(`<div class="result-card"><h3>三停 — 인생 3구간 (지배: ${dom})</h3><p>${samText}${balanceText}</p><p class="meta">상정 ${(m.samjeong.top*100).toFixed(0)}% / 중정 ${(m.samjeong.mid*100).toFixed(0)}% / 하정 ${(m.samjeong.bot*100).toFixed(0)}%</p></div>`);
+
+  // 五行
+  const ohaengText = {
+    '木': '곧고 이지적인 타입. 인내력과 지조가 강점이지만 융통성은 약할 수 있음. 학자·전문직 적성.',
+    '火': '열정적이고 직관적. 위가 넓어 아이디어와 추진력이 좋지만 끝마무리가 약점. 창업·예술 적성.',
+    '土': '안정과 신뢰의 화신. 후덕하고 묵직하지만 느린 의사결정이 약점. 관리자·중재자 적성.',
+    '金': '의리와 결단의 사각형. 강한 의지와 추진력이지만 고집·경직이 약점. 군인·공직·사업가 적성.',
+    '水': '둥글고 유연한 사교형. 지혜와 적응력이 강점이지만 우유부단이 약점. 영업·서비스·예술 적성.'
+  }[m.ohaeng];
+  cards.push(`<div class="result-card"><h3>五行 얼굴형 — ${m.ohaeng}形</h3><p>${ohaengText}</p><p class="meta">종횡비 ${m.aspect.toFixed(2)} · 이마/턱 ${m.taper.toFixed(2)}</p></div>`);
+
+  // 五官 - 눈
+  const eyeText = m.eyeCanon > 1.1 ? '눈 사이가 넓은 편. 시야와 포용력이 넓지만 집중도가 분산될 수 있음.'
+                : m.eyeCanon < 0.9 ? '눈 사이가 가까운 편. 집중력과 몰입도가 강하지만 시야가 좁아질 수 있음.'
+                : '눈 간격 균형형. 사고가 안정적이며 판단이 균형 잡힘.';
+  cards.push(`<div class="result-card"><h3>監察官 (눈) — 지능·판단력</h3><p>${eyeText}</p><p class="meta">눈 간격 캐논 ${m.eyeCanon.toFixed(2)} (1.0 기준)</p></div>`);
+
+  // 五官 - 코
+  const noseText = m.nose_ratio > 0.85 ? '콧방울이 넓은 편. 재물 그릇이 크고 활동력이 강하지만 절제가 필요.'
+                 : m.nose_ratio < 0.65 ? '콧방울이 좁은 편. 섬세하고 세련됐지만 재물운보다 명예운이 강한 타입.'
+                 : '코 비례 균형형. 재물·자존심의 균형이 잡혀 있음.';
+  cards.push(`<div class="result-card"><h3>審辨官 (코) — 재물·자존심</h3><p>${noseText}</p><p class="meta">코폭/눈간격 ${m.nose_ratio.toFixed(2)}</p></div>`);
+
+  // 五官 - 입
+  const mouthText = m.mouth_ratio > 1.6 ? '입이 큰 편. 표현력과 식록(食祿)이 풍부, 사교성과 리더십이 강점.'
+                  : m.mouth_ratio < 1.2 ? '입이 작은 편. 신중하고 절제되지만 표현이 부족하게 비칠 수 있음.'
+                  : '입 비례 균형형. 표현과 절제가 균형 잡힘.';
+  const smileText = m.smileLabel === '상행' ? ' 입꼬리가 올라가 평소 복록과 호감을 부르는 타입.'
+                  : m.smileLabel === '하행' ? ' 입꼬리가 처져 불만이 쌓이기 쉬운 표정. 의식적 관리 필요.'
+                  : ' 입꼬리가 평행, 무덤덤한 인상.';
+  cards.push(`<div class="result-card"><h3>出納官 (입) — 표현·말년운</h3><p>${mouthText}${smileText}</p><p class="meta">입폭/코폭 ${m.mouth_ratio.toFixed(2)} · 입꼬리 ${m.smileLabel}</p></div>`);
+
+  // 대칭
+  const symText = m.sym > 85 ? '얼굴 대칭이 매우 좋음. 정돈된 인상으로 신뢰감을 주는 호감형.'
+                : m.sym > 70 ? '대칭이 양호한 편. 안정적인 인상.'
+                : '비대칭이 두드러짐. 개성이 강한 인상으로 기억에 잘 남는 타입.';
+  cards.push(`<div class="result-card"><h3>對稱 — 좌우 균형</h3><p>${symText}</p><p class="meta">대칭 점수 ${m.sym.toFixed(1)}/100</p></div>`);
+
+  // 사주 보조 정보
+  cards.push(`<div class="result-card"><h3>기본 사주 정보</h3><p><b>${user.name}</b> (${user.gender==='M'?'남':'여'})<br>${user.year}년 <b>${user.zodiac}띠</b> · ${user.star}자리 · ${user.birth}${user.time?' '+user.time:''}</p><p class="meta">※ 정밀 사주 분석은 별도 모듈 필요. 본 버전은 띠·별자리만 표시.</p></div>`);
+
+  return cards.join('');
+}
+
+</script>
+
+</body>
+</html>
